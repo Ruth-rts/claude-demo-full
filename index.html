@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>משעמם לי</title>
+
+<script>
+  (function () {
+    var THEME_KEY = "boredom-buster-theme";
+    var stored = null;
+    try { stored = localStorage.getItem(THEME_KEY); } catch (e) {}
+    var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    if (stored === "dark" || (!stored && prefersDark)) {
+      document.documentElement.classList.add("dark");
+    }
+  })();
+</script>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        fontFamily: {
+          rubik: ['Rubik', 'sans-serif'],
+        },
+        keyframes: {
+          floaty: {
+            '0%, 100%': { transform: 'translateY(0) rotate(0deg)' },
+            '50%': { transform: 'translateY(-18px) rotate(8deg)' },
+          },
+          shuffleSpin: {
+            '0%': { transform: 'scale(1) rotate(0deg)' },
+            '25%': { transform: 'scale(1.1) rotate(-6deg)' },
+            '50%': { transform: 'scale(0.95) rotate(6deg)' },
+            '75%': { transform: 'scale(1.1) rotate(-3deg)' },
+            '100%': { transform: 'scale(1) rotate(0deg)' },
+          },
+          bounceDots: {
+            '0%, 80%, 100%': { transform: 'scale(0.6)', opacity: '0.5' },
+            '40%': { transform: 'scale(1.15)', opacity: '1' },
+          },
+        },
+        animation: {
+          floaty: 'floaty 6s ease-in-out infinite',
+          shuffleSpin: 'shuffleSpin 0.5s ease-in-out infinite',
+          bounceDots: 'bounceDots 1.2s ease-in-out infinite',
+        },
+      },
+    },
+  };
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+  html, body { font-family: 'Rubik', sans-serif; }
+
+  @keyframes popIn {
+    0% { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+    70% { opacity: 1; transform: scale(1.08) rotate(2deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  @keyframes fallDown {
+    0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0.9; }
+  }
+  .card-btn:active { transform: scale(0.95); }
+  .card-btn { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+  .card-btn:hover { transform: translateY(-6px) scale(1.03); }
+
+  .activity-card { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+  .activity-card:hover { transform: translateY(-4px) rotate(-1deg) scale(1.02); }
+
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 60;
+  }
+  .confetti-piece {
+    position: absolute;
+    top: -10%;
+    font-size: 1.6rem;
+    will-change: transform, opacity;
+  }
+
+  #result-view.hidden, #landing-view.hidden { display: none; }
+
+  .action-btn:active { transform: scale(0.94); }
+  .action-btn { transition: transform 0.15s ease, box-shadow 0.2s ease; }
+</style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-orange-300 via-yellow-200 to-sky-300 dark:from-slate-900 dark:via-indigo-950 dark:to-purple-950 overflow-x-hidden relative transition-colors duration-500">
+
+  <button
+    id="theme-toggle-btn"
+    type="button"
+    aria-label="החלף מצב תצוגה"
+    class="fixed top-4 left-4 z-50 w-12 h-12 rounded-full flex items-center justify-center text-2xl shadow-xl bg-white/90 dark:bg-slate-800/90 border-2 border-white/60 dark:border-slate-600 backdrop-blur transition-transform hover:scale-110 active:scale-90">
+    🌙
+  </button>
+
+  <!-- Decorative floating background emojis -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden z-0 select-none" aria-hidden="true">
+    <span class="absolute text-5xl top-10 right-6 animate-floaty opacity-70">☀️</span>
+    <span class="absolute text-4xl top-24 left-10 animate-floaty opacity-60" style="animation-delay:1s">🌊</span>
+    <span class="absolute text-4xl bottom-24 right-16 animate-floaty opacity-60" style="animation-delay:2s">🍉</span>
+    <span class="absolute text-5xl bottom-10 left-8 animate-floaty opacity-70" style="animation-delay:1.5s">🏖️</span>
+    <span class="absolute text-3xl top-1/2 left-1/4 animate-floaty opacity-50" style="animation-delay:.7s">⭐</span>
+    <span class="absolute text-3xl top-1/3 right-1/4 animate-floaty opacity-50" style="animation-delay:2.3s">🍦</span>
+  </div>
+
+  <main class="relative z-10 min-h-screen flex items-center justify-center px-4 py-10">
+    <div class="w-full max-w-4xl">
+
+      <!-- ============= VIEW 1: LANDING ============= -->
+      <section id="landing-view" class="text-center">
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-black text-white drop-shadow-[0_4px_0_rgba(0,0,0,0.15)] leading-tight mb-4">
+          משעמם לי 🏖️
+        </h1>
+        <p class="text-lg sm:text-xl font-semibold text-white/95 drop-shadow mb-10">
+          תבחרו קבוצת גיל, ונגריל לכם 2 רעיונות שווים לפעילות מגניבה בחופש הגדול! ✨
+        </p>
+
+        <div class="grid grid-cols-2 gap-4 sm:gap-6">
+          <button
+            type="button"
+            data-age="3-5"
+            class="age-card card-btn rounded-3xl p-5 sm:p-8 text-white shadow-xl bg-gradient-to-br from-pink-400 to-yellow-300 border-4 border-white/40 flex flex-col items-center gap-2">
+            <span class="text-5xl sm:text-6xl">🧸</span>
+            <span class="text-xl sm:text-2xl font-extrabold">גילאי 3-5</span>
+            <span class="text-sm sm:text-base font-semibold opacity-90">כיף של גן! 🎨</span>
+          </button>
+
+          <button
+            type="button"
+            data-age="6-10"
+            class="age-card card-btn rounded-3xl p-5 sm:p-8 text-white shadow-xl bg-gradient-to-br from-sky-400 to-emerald-300 border-4 border-white/40 flex flex-col items-center gap-2">
+            <span class="text-5xl sm:text-6xl">🎈</span>
+            <span class="text-xl sm:text-2xl font-extrabold">גילאי 6-10</span>
+            <span class="text-sm sm:text-base font-semibold opacity-90">הרפתקאות בית ספר! 🚀</span>
+          </button>
+
+          <button
+            type="button"
+            data-age="11-14"
+            class="age-card card-btn rounded-3xl p-5 sm:p-8 text-white shadow-xl bg-gradient-to-br from-purple-400 to-pink-500 border-4 border-white/40 flex flex-col items-center gap-2">
+            <span class="text-5xl sm:text-6xl">🎮</span>
+            <span class="text-xl sm:text-2xl font-extrabold">גילאי 11-14</span>
+            <span class="text-sm sm:text-base font-semibold opacity-90">חטיבת ביניים סטייל! 🕹️</span>
+          </button>
+
+          <button
+            type="button"
+            data-age="15-17"
+            class="age-card card-btn rounded-3xl p-5 sm:p-8 text-white shadow-xl bg-gradient-to-br from-orange-500 to-red-400 border-4 border-white/40 flex flex-col items-center gap-2">
+            <span class="text-5xl sm:text-6xl">🌅</span>
+            <span class="text-xl sm:text-2xl font-extrabold">גילאי 15-17</span>
+            <span class="text-sm sm:text-base font-semibold opacity-90">ווייב של נוער! 🔥</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============= VIEW 2: RESULT / LOTTERY ============= -->
+      <section id="result-view" class="hidden text-center">
+        <div id="result-theme-chip" class="inline-flex items-center gap-2 rounded-full px-5 py-2 text-white font-bold text-lg shadow-lg mb-6 bg-gradient-to-br from-orange-500 to-red-400">
+          <span id="result-theme-emoji">🌅</span>
+          <span id="result-theme-label">גילאי 15-17</span>
+        </div>
+
+        <!-- Shuffle / loading state -->
+        <div id="shuffle-view" class="mb-8">
+          <div class="animate-shuffleSpin inline-block text-7xl sm:text-8xl select-none" id="shuffle-emoji">🎲</div>
+          <p class="mt-4 text-white font-extrabold text-xl drop-shadow flex items-center justify-center gap-2">
+            מגרילים לכם רעיון שווה
+            <span class="inline-flex gap-1">
+              <span class="w-2 h-2 rounded-full bg-white animate-bounceDots"></span>
+              <span class="w-2 h-2 rounded-full bg-white animate-bounceDots" style="animation-delay:.15s"></span>
+              <span class="w-2 h-2 rounded-full bg-white animate-bounceDots" style="animation-delay:.3s"></span>
+            </span>
+          </p>
+        </div>
+
+        <!-- Results -->
+        <div id="cards-view" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-6 mb-10">
+          <!-- activity cards injected here -->
+        </div>
+
+        <div id="actions-view" class="hidden flex flex-col sm:flex-row items-center justify-center gap-4">
+          <button id="roll-again-btn" type="button"
+            class="action-btn w-full sm:w-auto rounded-full px-8 py-4 text-lg font-extrabold text-white shadow-xl bg-gradient-to-br from-amber-400 to-orange-500 border-4 border-white/40">
+            הגרל שוב! 🎲
+          </button>
+          <button id="go-home-btn" type="button"
+            class="action-btn w-full sm:w-auto rounded-full px-8 py-4 text-lg font-extrabold text-orange-600 dark:text-orange-300 shadow-xl bg-white dark:bg-slate-800 border-4 border-orange-200 dark:border-orange-500/40">
+            חזרה למסך הבית 🏠
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------------
+  // Data
+  // ---------------------------------------------------------------------
+  const THEMES = {
+    "3-5":   { emoji: "🧸", label: "גילאי 3-5",   gradient: "from-pink-400 to-yellow-300" },
+    "6-10":  { emoji: "🎈", label: "גילאי 6-10",  gradient: "from-sky-400 to-emerald-300" },
+    "11-14": { emoji: "🎮", label: "גילאי 11-14", gradient: "from-purple-400 to-pink-500" },
+    "15-17": { emoji: "🌅", label: "גילאי 15-17", gradient: "from-orange-500 to-red-400" },
+  };
+
+  const ACTIVITIES = {
+    "3-5": [
+      { emoji: "🛋️", title: "סלון מכשולים", text: "בנו מסלול מכשולים מכריות, שמיכות וכריות ספה, ותעברו אותו בזחילה, בקפיצה ובגלגול!" },
+      { emoji: "🧊", title: "קרח צבעוני", text: "הקפיאו מים עם צבעי מאכל בתבניות קרח, ואז ציירו איתם על נייר או על המדרכה בחוץ." },
+      { emoji: "🧦", title: "תיאטרון בובות מגרביים", text: "הפכו גרביים ישנות לבובות עם כפתורים וטוש, והציגו הצגה קטנה למשפחה." },
+      { emoji: "🌈", title: "ציד אוצר צבעים", text: "חפשו בבית חפצים בכל צבעי הקשת ואספו אותם יחד לסל אחד." },
+      { emoji: "💃", title: "ריקוד ההקפאה", text: "הפעילו שיר אהוב וקפאו במקום כל פעם שהמוזיקה נעצרת פתאום." },
+      { emoji: "🫧", title: "בועות ענק בחצר", text: "הכינו תמיסת סבון וייצרו בועות ענקיות עם מסננת או מקל." },
+    ],
+    "6-10": [
+      { emoji: "🍦", title: "גלידה בשקית", text: "הכינו גלידה ביתית בתוך שקית רוכסן עם קרח ומלח - קפאו, נערו וטעמו!" },
+      { emoji: "🏰", title: "מבצר סדינים", text: "בנו מבצר ענק מסדינים, כריות וכיסאות, והתחבאו בפנים עם פנס." },
+      { emoji: "🗺️", title: "חפש את המטמון בבית", text: "הכינו רמזים קטנים שמובילים אחד לשני, עד שמגיעים לאוצר המחכה בסוף." },
+      { emoji: "🏅", title: "אולימפיאדת חצר", text: "ארגנו תחרויות קטנות - קפיצה למרחק, ריצת שקים וזריקת טבעות." },
+      { emoji: "🎬", title: "סרט פליפבוק משלכם", text: "ציירו כמה דפים עם תנועה משתנה קלות, ודפדפו מהר כדי לראות אותם קמים לחיים." },
+      { emoji: "🍪", title: "עוגיות בלי אפייה", text: "הכינו כדורי אנרגיה או עוגיות ללא תנור - רק ערבוב, גלגול וטעימה." },
+    ],
+    "11-14": [
+      { emoji: "🎥", title: "קולנוע ביתי משודרג", text: "הכינו פופקורן מפנק, כבו את האורות והקרינו סרט עם שמיכות וכריות." },
+      { emoji: "🎲", title: "טורניר משחקי קופסה", text: "ארגנו טורניר משפחתי במשחק קופסה אהוב, עם תעודות למקומות הראשונים." },
+      { emoji: "📱", title: "סרטון סטופ-מושן", text: "צלמו סרטון סטופ-מושן קצר עם צעצועים או לגו, ותערכו אותו באפליקציה בטלפון." },
+      { emoji: "👨‍🍳", title: "אתגר \"מה יש במקרר\"", text: "הכינו מנה יצירתית רק מהמצרכים שכבר יש בבית, בלי לקנות כלום חדש." },
+      { emoji: "🔐", title: "חדר בריחה ביתי", text: "הכינו חידות פשוטות ומנעולים דמיוניים, וזמינו את החברים לפתור ולברוח." },
+      { emoji: "🎤", title: "ערב קריוקי ביתי", text: "בחרו שירים אהובים וערכו תחרות קריוקי משפחתית עם ניקוד וכתרים לזוכים." },
+    ],
+    "15-17": [
+      { emoji: "🌅", title: "פיקניק שקיעה בים", text: "קחו שמיכה, חטיפים ומוזיקה, ותיהנו מהשקיעה על החוף עם החברים." },
+      { emoji: "💦", title: "טיול מעיינות", text: "צאו לטיול יום למעיין קרוב, קחו כריכים והתקררו במים הזורמים." },
+      { emoji: "🍝", title: "ערב שף בין חברים", text: "כל אחד מביא מצרך אחד, ויחד מבשלים ארוחה מפתיעה ממה שיש." },
+      { emoji: "📸", title: "פוטושוט עירוני", text: "צאו לרחובות או לפארק וצלמו סדרת תמונות בסגנון מגזין עם החברים." },
+      { emoji: "⛺", title: "לילה תחת הכוכבים", text: "הקימו אוהל בגינה או במרפסת, וישנו תחת השמיים עם פנס וסיפורים." },
+      { emoji: "🚴", title: "רכיבה לנקודת נוף", text: "תכננו מסלול רכיבה לנקודת תצפית או חוף קרוב, וקחו איתכם משהו לשתות." },
+    ],
+  };
+
+  const SHUFFLE_EMOJI_POOL = ["🎲", "🎯", "🎉", "⭐", "🌈", "🎈", "🔥", "✨", "🏖️", "☀️", "🍉", "🎊"];
+  const CONFETTI_POOL = ["🎉", "✨", "🎊", "🌟", "🎈"];
+
+  // ---------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------
+  let currentAge = null;
+  let lastPairKey = null;
+  let shuffleIntervalId = null;
+
+  // ---------------------------------------------------------------------
+  // DOM references
+  // ---------------------------------------------------------------------
+  const landingView = document.getElementById("landing-view");
+  const resultView = document.getElementById("result-view");
+  const shuffleView = document.getElementById("shuffle-view");
+  const cardsView = document.getElementById("cards-view");
+  const actionsView = document.getElementById("actions-view");
+  const shuffleEmojiEl = document.getElementById("shuffle-emoji");
+  const themeChip = document.getElementById("result-theme-chip");
+  const themeEmojiEl = document.getElementById("result-theme-emoji");
+  const themeLabelEl = document.getElementById("result-theme-label");
+  const rollAgainBtn = document.getElementById("roll-again-btn");
+  const goHomeBtn = document.getElementById("go-home-btn");
+  const themeToggleBtn = document.getElementById("theme-toggle-btn");
+  const THEME_KEY = "boredom-buster-theme";
+
+  // ---------------------------------------------------------------------
+  // Sound + haptics (no external files - synthesized with Web Audio API)
+  // ---------------------------------------------------------------------
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(freq, startTime, duration, type, gainPeak) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime + startTime);
+    gain.gain.linearRampToValueAtTime(gainPeak || 0.15, ctx.currentTime + startTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + startTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(ctx.currentTime + startTime);
+    osc.stop(ctx.currentTime + startTime + duration + 0.05);
+  }
+
+  function playClickSound() {
+    playTone(520, 0, 0.09, "triangle", 0.12);
+  }
+
+  function playRevealSound() {
+    playTone(523.25, 0, 0.14, "triangle", 0.14);
+    playTone(659.25, 0.1, 0.14, "triangle", 0.14);
+    playTone(783.99, 0.2, 0.22, "triangle", 0.16);
+  }
+
+  function vibrate(pattern) {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  }
+
+  // ---------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------
+  function pickTwoRandomIndexes(length) {
+    const first = Math.floor(Math.random() * length);
+    let second = Math.floor(Math.random() * (length - 1));
+    if (second >= first) second += 1;
+    return [first, second];
+  }
+
+  function drawTwoActivities(ageKey) {
+    const list = ACTIVITIES[ageKey];
+    let indexes = pickTwoRandomIndexes(list.length);
+    let key = indexes.slice().sort().join("-");
+
+    // Try to avoid showing the exact same pair twice in a row (best effort)
+    let attempts = 0;
+    while (key === lastPairKey && attempts < 5) {
+      indexes = pickTwoRandomIndexes(list.length);
+      key = indexes.slice().sort().join("-");
+      attempts++;
+    }
+    lastPairKey = key;
+    return indexes.map((i) => list[i]);
+  }
+
+  function renderActivityCard(activity, delayMs) {
+    const card = document.createElement("div");
+    card.className =
+      "activity-card opacity-0 bg-white dark:bg-slate-800 rounded-3xl shadow-xl p-6 sm:p-8 border-b-8 border-orange-300 dark:border-orange-500 flex flex-col items-center gap-3 text-center";
+    card.style.animation = "popIn 0.5s cubic-bezier(.26,1.4,.5,1) forwards";
+    card.style.animationDelay = delayMs + "ms";
+    card.innerHTML =
+      '<span class="text-6xl">' + activity.emoji + '</span>' +
+      '<h3 class="text-xl sm:text-2xl font-extrabold text-gray-800 dark:text-gray-100">' + activity.title + '</h3>' +
+      '<p class="text-gray-600 dark:text-gray-300 font-medium leading-relaxed">' + activity.text + '</p>';
+    return card;
+  }
+
+  function spawnConfetti() {
+    const layer = document.createElement("div");
+    layer.className = "confetti-layer";
+    document.body.appendChild(layer);
+
+    const pieceCount = 26;
+    for (let i = 0; i < pieceCount; i++) {
+      const piece = document.createElement("span");
+      piece.className = "confetti-piece";
+      piece.textContent = CONFETTI_POOL[Math.floor(Math.random() * CONFETTI_POOL.length)];
+      const left = Math.random() * 100;
+      const duration = 1.8 + Math.random() * 1.4;
+      const delay = Math.random() * 0.4;
+      const size = 1.2 + Math.random() * 1.2;
+      piece.style.left = left + "%";
+      piece.style.fontSize = size + "rem";
+      piece.style.animation = "fallDown " + duration + "s ease-in " + delay + "s forwards";
+      layer.appendChild(piece);
+    }
+
+    setTimeout(function () {
+      layer.remove();
+    }, 3600);
+  }
+
+  // ---------------------------------------------------------------------
+  // View transitions
+  // ---------------------------------------------------------------------
+  function showLottery(ageKey) {
+    currentAge = ageKey;
+    const theme = THEMES[ageKey];
+
+    themeChip.className =
+      "inline-flex items-center gap-2 rounded-full px-5 py-2 text-white font-bold text-lg shadow-lg mb-6 bg-gradient-to-br " + theme.gradient;
+    themeEmojiEl.textContent = theme.emoji;
+    themeLabelEl.textContent = theme.label;
+
+    landingView.classList.add("hidden");
+    resultView.classList.remove("hidden");
+
+    runShuffleThenReveal();
+  }
+
+  function runShuffleThenReveal() {
+    cardsView.classList.add("hidden");
+    actionsView.classList.add("hidden");
+    cardsView.innerHTML = "";
+    shuffleView.classList.remove("hidden");
+
+    clearInterval(shuffleIntervalId);
+    shuffleIntervalId = setInterval(function () {
+      const randomEmoji = SHUFFLE_EMOJI_POOL[Math.floor(Math.random() * SHUFFLE_EMOJI_POOL.length)];
+      shuffleEmojiEl.textContent = randomEmoji;
+    }, 90);
+
+    setTimeout(function () {
+      clearInterval(shuffleIntervalId);
+      revealResults();
+    }, 1000);
+  }
+
+  function revealResults() {
+    const pair = drawTwoActivities(currentAge);
+
+    shuffleView.classList.add("hidden");
+    cardsView.innerHTML = "";
+    cardsView.appendChild(renderActivityCard(pair[0], 0));
+    cardsView.appendChild(renderActivityCard(pair[1], 120));
+    cardsView.classList.remove("hidden");
+    actionsView.classList.remove("hidden");
+
+    playRevealSound();
+    vibrate([40, 30, 60]);
+    spawnConfetti();
+  }
+
+  function goHome() {
+    resultView.classList.add("hidden");
+    landingView.classList.remove("hidden");
+    currentAge = null;
+    lastPairKey = null;
+  }
+
+  // ---------------------------------------------------------------------
+  // Dark mode
+  // ---------------------------------------------------------------------
+  function syncThemeToggleIcon() {
+    const isDark = document.documentElement.classList.contains("dark");
+    themeToggleBtn.textContent = isDark ? "☀️" : "🌙";
+    themeToggleBtn.setAttribute("aria-label", isDark ? "עבור למצב בהיר" : "עבור למצב כהה");
+  }
+
+  function toggleTheme() {
+    const isDark = document.documentElement.classList.toggle("dark");
+    try { localStorage.setItem(THEME_KEY, isDark ? "dark" : "light"); } catch (e) {}
+    syncThemeToggleIcon();
+  }
+
+  syncThemeToggleIcon();
+
+  // ---------------------------------------------------------------------
+  // Event listeners
+  // ---------------------------------------------------------------------
+  themeToggleBtn.addEventListener("click", function () {
+    playClickSound();
+    vibrate(15);
+    toggleTheme();
+  });
+
+  document.querySelectorAll(".age-card").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      playClickSound();
+      vibrate(20);
+      showLottery(btn.getAttribute("data-age"));
+    });
+  });
+
+  rollAgainBtn.addEventListener("click", function () {
+    playClickSound();
+    vibrate(20);
+    runShuffleThenReveal();
+  });
+
+  goHomeBtn.addEventListener("click", function () {
+    playClickSound();
+    vibrate(20);
+    goHome();
+  });
+})();
+</script>
+
+</body>
+</html>
